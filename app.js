@@ -1,0 +1,43 @@
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const timeNow=()=>new Date().toTimeString().slice(0,5);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let state={goal:1650,proteinGoal:100,currentWeight:63,goalWeight:52,foods:[],weights:[],...read('mdf-state',{})};
+let pendingPhoto=null;
+function persist(){localStorage.setItem('mdf-state',JSON.stringify(state));render()}
+function kcalToday(date=today()){return state.foods.filter(f=>f.date===date).reduce((s,f)=>s+Number(f.calories||0),0)}
+function macros(date=today()){return ['protein','carbs','fat'].map(k=>state.foods.filter(f=>f.date===date).reduce((s,f)=>s+Number(f[k]||0),0))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2500)}
+function foodMarkup(f){return `<div class="food-row">${f.photo?`<img class="food-thumb" src="${f.photo}" alt="">`:`<div class="food-thumb food-placeholder">🥗</div>`}<div class="food-info"><b>${esc(f.name)}</b><small>${esc(f.meal)} · ${esc(f.time||'')} ${f.notes?'· '+esc(f.notes):''}</small></div><span class="food-kcal">${Number(f.calories)} kcal</span><button class="delete-food" data-delete="${f.id}" aria-label="Delete ${esc(f.name)}">×</button></div>`}
+function render(){
+ const total=kcalToday(),left=state.goal-total,pct=Math.min(100,total/state.goal*100),m=macros();
+ $('goalDisplay').textContent=state.goal.toLocaleString();$('eatenDisplay').textContent=total.toLocaleString();$('remainingDisplay').textContent=Math.max(0,left).toLocaleString();$('percentText').textContent=Math.round(pct)+'%';$('calorieProgress').style.width=pct+'%';$('calorieRing').style.background=`conic-gradient(#c9dfad ${pct*3.6}deg,#ffffff30 0deg)`;
+ $('proteinDisplay').textContent=m[0]+'g';$('carbsDisplay').textContent=m[1]+'g';$('fatDisplay').textContent=m[2]+'g';
+ $('proteinBar').style.width=Math.min(100,m[0]/state.proteinGoal*100)+'%';$('carbsBar').style.width=Math.min(100,m[1]/165*100)+'%';$('fatBar').style.width=Math.min(100,m[2]/55*100)+'%';
+ $('todayFoodList').innerHTML=state.foods.filter(f=>f.date===today()).length?state.foods.filter(f=>f.date===today()).sort((a,b)=>b.time.localeCompare(a.time)).map(foodMarkup).join(''):'No food logged yet. Add your first meal below.';
+ $('diaryDate').value=$('diaryDate').value||today();renderDiary();renderWeights();
+ $('currentWeightDisplay').textContent=Number(state.currentWeight).toFixed(1);$('progressCurrent').textContent=Number(state.currentWeight).toFixed(1)+' kg';
+ $('goalInput').value=state.goal;$('proteinGoalInput').value=state.proteinGoal;$('settingsWeight').value=state.currentWeight;$('goalWeightInput').value=state.goalWeight;
+}
+function renderDiary(){const d=$('diaryDate').value||today(),items=state.foods.filter(f=>f.date===d).sort((a,b)=>a.time.localeCompare(b.time)),sum=kcalToday(d);$('diaryTotal').textContent=sum.toLocaleString();$('diaryLeft').textContent=Math.max(0,state.goal-sum).toLocaleString();$('diaryList').innerHTML=items.length?items.map(foodMarkup).join(''):'No entries for this day.'}
+function renderWeights(){let arr=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));$('weightHistory').innerHTML=arr.length?arr.slice().reverse().map(w=>`<div class="history-row"><span>${new Date(w.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><b>${Number(w.weight).toFixed(1)} kg</b></div>`).join(''):'No weigh-ins yet.';if(!arr.length){$('weightChart').textContent='Add a weigh-in to start your chart.';return}let vals=arr.map(x=>Number(x.weight)),min=Math.min(...vals,52)-1,max=Math.max(...vals,63)+1,points=vals.map((v,i)=>`${20+i*(260/Math.max(1,vals.length-1))},${160-(v-min)/(max-min)*130}`).join(' ');$('weightChart').innerHTML=`<svg class="chart-svg" viewBox="0 0 300 180" role="img" aria-label="Weight trend chart"><line x1="15" y1="160" x2="285" y2="160" stroke="#ddcfbb"/><polyline points="${points}" fill="none" stroke="#526c4c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${points.split(' ').map(p=>{let [x,y]=p.split(',');return `<circle cx="${x}" cy="${y}" r="4" fill="#526c4c"/>`}).join('')}<text x="15" y="176" fill="#887c6d" font-size="9">${arr[0].date}</text><text x="285" y="176" text-anchor="end" fill="#887c6d" font-size="9">${arr[arr.length-1].date}</text></svg>`}
+function showTab(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name+'Screen').classList.add('active');document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));window.scrollTo(0,0);if(name==='diary')renderDiary()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+$('diaryDate').value=today();$('weightDate').value=today();
+function openFood(photo=null){pendingPhoto=photo;$('foodForm').reset();$('foodDate').value=today();$('foodTime').value=timeNow();$('foodMeal').value='Lunch';$('foodPreview').hidden=!photo;if(photo)$('foodPreview').src=photo;$('analysisStatus').hidden=!photo;$('analysisStatus').textContent=photo?'Photo attached. Looking for the secure AI photo-analysis service…':'Add meal details and estimated nutrition.';$('foodDialogTitle').textContent=photo?'Review food estimate':'Add food';$('foodDialog').showModal();if(photo)analyzePhoto(photo)}
+async function analyzePhoto(dataUrl){
+ try{const res=await fetch('/api/analyze-food',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});if(!res.ok)throw new Error('AI service not configured');const data=await res.json();$('foodName').value=data.name||'';$('foodCalories').value=data.calories??'';$('foodProtein').value=data.protein??0;$('foodCarbs').value=data.carbs??0;$('foodFat').value=data.fat??0;$('foodNotes').value=data.portion||'';$('analysisStatus').textContent='AI estimate ready. Check the food name and portion, then save.'}catch(e){$('analysisStatus').textContent='Photo saved for your entry, but automatic AI recognition is not connected yet. Enter or confirm the calories and macros manually. The hosted app needs the included secure backend and an AI API key for automatic estimates.'}
+}
+$('photoBtn').onclick=()=>$('photoInput').click();$('photoInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>openFood(reader.result);reader.readAsDataURL(f);e.target.value=''};
+$('manualBtn').onclick=()=>openFood();$('diaryAddBtn').onclick=()=>openFood();$('foodForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();const entry={id:crypto.randomUUID(),name:$('foodName').value.trim(),calories:Number($('foodCalories').value),protein:Number($('foodProtein').value||0),carbs:Number($('foodCarbs').value||0),fat:Number($('foodFat').value||0),meal:$('foodMeal').value,notes:$('foodNotes').value,date:$('foodDate').value,time:$('foodTime').value,photo:pendingPhoto};state.foods.push(entry);$('foodDialog').close();persist();toast('Added to your food diary')});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-delete]');if(b){state.foods=state.foods.filter(f=>f.id!==b.dataset.delete);persist();toast('Food entry deleted')}});
+$('diaryDate').onchange=renderDiary;
+$('weightForm').onsubmit=e=>{e.preventDefault();let weight=Number($('weightInput').value),date=$('weightDate').value;state.weights=state.weights.filter(w=>w.date!==date);state.weights.push({weight,date});state.currentWeight=weight;persist();$('weightInput').value='';toast('Weight saved')};
+$('weightQuickBtn').onclick=()=>showTab('progress');$('settingsBtn').onclick=()=>showTab('settings');
+$('saveSettings').onclick=()=>{state.goal=Number($('goalInput').value)||1650;state.proteinGoal=Number($('proteinGoalInput').value)||100;state.currentWeight=Number($('settingsWeight').value)||63;state.goalWeight=Number($('goalWeightInput').value)||52;persist();toast('Settings saved')};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-daily-fuel-backup.json';a.click();URL.revokeObjectURL(url)};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+render();
+

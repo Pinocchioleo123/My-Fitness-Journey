@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5ead8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="My Daily Fuel">
+  <meta name="description" content="Your personal food, calorie and weight journal.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+  <title>My Daily Fuel</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">✿</div><div><h1>My Daily Fuel</h1><p>Eat well. Feel good.</p></div></div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+    </header>
+
+    <main>
+      <section class="screen active" id="homeScreen">
+        <div class="date-line"><span id="todayLabel"></span><span class="eyebrow">YOUR DAILY GOAL</span></div>
+        <section class="goal-card">
+          <div class="goal-head"><div><div class="muted-light">Daily calorie budget</div><div class="goal-number"><span id="goalDisplay">1,650</span><small> kcal</small></div></div><div class="ring" id="calorieRing"><span id="percentText">0%</span></div></div>
+          <div class="progress-track"><div class="progress-fill" id="calorieProgress"></div></div>
+          <div class="calorie-stats"><span>🍽 <b id="eatenDisplay">0</b> eaten</span><span><b id="remainingDisplay">1,650</b> left</span></div>
+        </section>
+
+        <div class="section-title"><h2>Today's macros</h2><span class="subtle">Daily guide</span></div>
+        <div class="macro-grid">
+          <div class="macro-card"><span class="macro-icon">●</span><b id="proteinDisplay">0g</b><small>Protein · 100g goal</small><div class="mini-track"><i id="proteinBar"></i></div></div>
+          <div class="macro-card"><span class="macro-icon grain">◆</span><b id="carbsDisplay">0g</b><small>Carbs · 165g guide</small><div class="mini-track"><i id="carbsBar"></i></div></div>
+          <div class="macro-card"><span class="macro-icon fat">●</span><b id="fatDisplay">0g</b><small>Fat · 55g guide</small><div class="mini-track"><i id="fatBar"></i></div></div>
+        </div>
+
+        <div class="section-title"><h2>Food diary</h2><button class="text-btn" data-tab="diary">See all</button></div>
+        <div id="todayFoodList" class="food-list empty-state">No food logged yet. Add your first meal below.</div>
+        <button class="primary-btn large" id="photoBtn">▣ &nbsp; Add food with a photo</button>
+        <button class="secondary-btn large" id="manualBtn">＋ &nbsp; Add food manually</button>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+        <div class="weight-strip"><div><span class="subtle">CURRENT WEIGHT</span><b><span id="currentWeightDisplay">63.0</span> kg</b></div><div class="weight-arrow">→</div><div><span class="subtle">GOAL WEIGHT</span><b>52.0 kg</b></div><button class="small-outline" id="weightQuickBtn">Update</button></div>
+      </section>
+
+      <section class="screen" id="diaryScreen">
+        <div class="page-heading"><div><span class="eyebrow">YOUR JOURNAL</span><h2>Food diary</h2></div><input type="date" id="diaryDate"></div>
+        <div class="summary-strip"><div><b id="diaryTotal">0</b><small>kcal eaten</small></div><div><b id="diaryLeft">1,650</b><small>kcal left</small></div></div>
+        <div id="diaryList" class="food-list empty-state">No entries for this day.</div>
+        <button class="primary-btn large" id="diaryAddBtn">＋ Add food</button>
+      </section>
+
+      <section class="screen" id="progressScreen">
+        <span class="eyebrow">SMALL STEPS, REAL CHANGE</span><h2>Your progress</h2>
+        <div class="weight-card"><div><small>STARTING WEIGHT</small><b>63 kg</b></div><div><small>CURRENT WEIGHT</small><b id="progressCurrent">63 kg</b></div><div><small>GOAL</small><b>52 kg</b></div></div>
+        <div class="chart-card"><h3>Weight history</h3><div id="weightChart" class="chart-empty">Add a weigh-in to start your chart.</div></div>
+        <div class="section-title"><h2>Log weight</h2><span class="subtle">kg</span></div>
+        <form id="weightForm" class="inline-form"><input type="number" min="30" max="250" step=".1" id="weightInput" placeholder="e.g. 62.8" required><input type="date" id="weightDate" required><button class="primary-btn">Save</button></form>
+        <div class="section-title"><h2>Recent weigh-ins</h2></div><div id="weightHistory" class="history-list empty-state">No weigh-ins yet.</div>
+      </section>
+
+      <section class="screen" id="settingsScreen">
+        <span class="eyebrow">MAKE IT YOURS</span><h2>Settings</h2>
+        <div class="settings-card">
+          <label>Daily calorie target <div class="setting-control"><input type="number" id="goalInput" min="1000" max="4000" step="50" value="1650"> kcal</div></label>
+          <label>Protein goal <div class="setting-control"><input type="number" id="proteinGoalInput" min="30" max="250" value="100"> g</div></label>
+          <label>Current weight <div class="setting-control"><input type="number" id="settingsWeight" min="30" max="250" step=".1" value="63"> kg</div></label>
+          <label>Goal weight <div class="setting-control"><input type="number" id="goalWeightInput" min="30" max="250" step=".1" value="52"> kg</div></label>
+          <button class="primary-btn large" id="saveSettings">Save settings</button>
+        </div>
+        <div class="note-card"><b>About photo estimates</b><p>Photo calorie estimates are approximate. Confirm the food and serving size before saving. For best results, include portion size and ingredients when known.</p></div>
+        <div class="note-card"><b>Your data</b><p>Your entries are stored in this browser on this device. Export a backup regularly. Clearing Safari website data can erase this journal.</p><button class="secondary-btn" id="exportBtn">Export my data</button></div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-tab="home"><span>⌂</span>Home</button>
+      <button class="tab" data-tab="progress"><span>↗</span>Progress</button>
+      <button class="tab" data-tab="diary"><span>▤</span>Diary</button>
+      <button class="tab" data-tab="settings"><span>⚙</span>More</button>
+    </nav>
+  </div>
+
+  <dialog id="foodDialog">
+    <form method="dialog" class="dialog-content" id="foodForm">
+      <div class="dialog-top"><div><span class="eyebrow">FOOD ENTRY</span><h2 id="foodDialogTitle">Add food</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <img id="foodPreview" class="food-preview" alt="Selected food photo" hidden>
+      <div id="analysisStatus" class="analysis-status" hidden></div>
+      <label>Food name<input id="foodName" required placeholder="e.g. Chicken tinola"></label>
+      <div class="two-fields"><label>Calories (kcal)<input id="foodCalories" type="number" min="0" max="3000" required placeholder="e.g. 350"></label><label>Meal<select id="foodMeal"><option>Breakfast</option><option selected>Lunch</option><option>Dinner</option><option>Snack</option></select></label></div>
+      <div class="three-fields"><label>Protein (g)<input id="foodProtein" type="number" min="0" value="0"></label><label>Carbs (g)<input id="foodCarbs" type="number" min="0" value="0"></label><label>Fat (g)<input id="foodFat" type="number" min="0" value="0"></label></div>
+      <label>Portion / notes<input id="foodNotes" placeholder="e.g. 1 bowl, about 300g"></label>
+      <div class="two-fields"><label>Date<input id="foodDate" type="date" required></label><label>Time<input id="foodTime" type="time" required></label></div>
+      <button class="primary-btn large" id="saveFoodBtn" value="save">Add to diary</button>
+      <p class="form-footnote">Estimates can vary with oil, sauces, ingredients and portion size.</p>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
